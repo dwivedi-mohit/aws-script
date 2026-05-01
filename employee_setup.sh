@@ -1,39 +1,41 @@
 #!/bin/bash
 set -e
 
-echo "=== Employee Setup ==="
+echo "=== Employee Database Setup (AWS Linux Safe) ==="
 
-# -------- Detect OS & Install MySQL client --------
+# --------------------------------------------------
+# Install MySQL-compatible client (AWS Linux 2023)
+# --------------------------------------------------
 if ! command -v mysql >/dev/null 2>&1; then
-  echo "Installing MySQL client..."
-
-  if grep -qi "Amazon Linux 2023" /etc/os-release; then
-    sudo yum install -y mysql-community-client
-  else
-    sudo yum install -y mysql
-  fi
+  echo "[INFO] Installing MySQL client (MariaDB)..."
+  sudo dnf install -y mariadb105
 fi
 
-# -------- User Input --------
-read -p "DB endpoint (localhost / RDS endpoint): " HOST
-read -p "Database name: " DB
-read -p "MySQL user: " USER
-read -s -p "MySQL password: " PASS
+# --------------------------------------------------
+# Collect user input
+# --------------------------------------------------
+read -p "Database endpoint (RDS endpoint or localhost): " DB_HOST
+read -p "Database name: " DB_NAME
+read -p "MySQL username: " DB_USER
+read -s -p "MySQL password: " DB_PASS
 echo
 read -p "Department: " DEPT
 read -p "Salary: " SAL
-read -p "5 employee names (space separated): " E1 E2 E3 E4 E5
+read -p "Enter 5 employee names (space separated): " E1 E2 E3 E4 E5
 
-# -------- MySQL Commands --------
-mysql -h "$HOST" -u "$USER" -p"$PASS" <<EOF
-CREATE DATABASE IF NOT EXISTS $DB;
-USE $DB;
+# --------------------------------------------------
+# Execute MySQL commands
+# --------------------------------------------------
+mysql -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASS" <<EOF
+CREATE DATABASE IF NOT EXISTS $DB_NAME;
+USE $DB_NAME;
 
 CREATE TABLE IF NOT EXISTS employee (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100),
   department VARCHAR(50),
-  salary INT
+  salary INT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 INSERT INTO employee (name, department, salary) VALUES
@@ -44,4 +46,4 @@ INSERT INTO employee (name, department, salary) VALUES
 ('$E5','$DEPT',$SAL);
 EOF
 
-echo "✅ Employee setup completed successfully"
+echo "✅ Employee table created and data inserted successfully"
